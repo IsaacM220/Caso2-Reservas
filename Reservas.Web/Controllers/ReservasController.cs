@@ -55,17 +55,30 @@ public class ReservasController : Controller
 
     public IActionResult Detalle(int id)
     {
-        var reserva = _repoReservas.ObtenerPorId(id);
-        return View(MapearUna(reserva!));
+        try
+        {
+            var reserva = _servicio.Obtener(id, User.Identity!.Name!, EsAdmin);
+            return View(MapearUna(reserva));
+        }
+        catch (NoEncontradoException) { return NotFound(); }
+        catch (AccesoDenegadoException) { return Forbid(); }
     }
 
     [HttpPost]
     public IActionResult Cancelar(int id)
     {
-        _servicio.Cancelar(id);
+        try
+        {
+            _servicio.Cancelar(id, User.Identity!.Name!, EsAdmin);
+        }
+        catch (NoEncontradoException) { return NotFound(); }
+        catch (AccesoDenegadoException) { return Forbid(); }
+
         TempData["Exito"] = "Reserva cancelada.";
         return RedirectToAction(nameof(Index));
     }
+
+    private bool EsAdmin => User.IsInRole(nameof(RolUsuario.Admin));
 
     private ReservaVm MapearUna(Reserva r)
     {
