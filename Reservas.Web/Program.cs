@@ -16,7 +16,7 @@ builder.Services
         o.AccessDeniedPath = "/Cuenta/Denegado";
         o.ExpireTimeSpan = TimeSpan.FromDays(30);
         o.SlidingExpiration = true;
-        o.Cookie.HttpOnly = false;
+        o.Cookie.HttpOnly = true;
     });
 
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -30,13 +30,19 @@ var app = builder.Build();
 using (var alcance = app.Services.CreateScope())
 {
     var cuentas = alcance.ServiceProvider.GetRequiredService<IServicioCuentas>();
-    cuentas.Registrar("admin@reservas.local", "Administrador", app.Configuration["Semilla:ClaveAdmin"]!, RolUsuario.Admin);
-    cuentas.Registrar("ana@reservas.local", "Ana Estudiante", app.Configuration["Semilla:ClaveEstudiante"]!, RolUsuario.Estudiante);
-    cuentas.Registrar("luis@reservas.local", "Luis Estudiante", app.Configuration["Semilla:ClaveEstudiante"]!, RolUsuario.Estudiante);
+    var claveAdmin = app.Configuration["Semilla:ClaveAdmin"]
+        ?? throw new InvalidOperationException("Falta 'Semilla:ClaveAdmin'. Configúrela con User Secrets.");
+    var claveEstudiante = app.Configuration["Semilla:ClaveEstudiante"]
+        ?? throw new InvalidOperationException("Falta 'Semilla:ClaveEstudiante'. Configúrela con User Secrets.");
+    cuentas.Registrar("admin@reservas.local", "Administrador", claveAdmin, RolUsuario.Admin);
+    cuentas.Registrar("ana@reservas.local", "Ana Estudiante", claveEstudiante, RolUsuario.Estudiante);
+    cuentas.Registrar("luis@reservas.local", "Luis Estudiante", claveEstudiante, RolUsuario.Estudiante);
 }
 
-// Muestra los detalles de cualquier error para facilitar la depuración.
-app.UseDeveloperExceptionPage();
+if (app.Environment.IsDevelopment())
+    app.UseDeveloperExceptionPage();
+else
+    app.UseExceptionHandler("/Home/Error");
 
 app.UseRouting();
 app.UseAuthentication();

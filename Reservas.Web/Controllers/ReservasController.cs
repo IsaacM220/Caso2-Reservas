@@ -24,15 +24,20 @@ public class ReservasController : Controller
     {
         ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
         var inicio = DateTime.Now.AddDays(1).Date.AddHours(9);
-        return View(new Reserva { SalaId = salaId ?? 0, Inicio = inicio, Fin = inicio.AddHours(1) });
+        return View(new NuevaReservaVm { SalaId = salaId ?? 0, Inicio = inicio, Fin = inicio.AddHours(1) });
     }
 
     [HttpPost]
-    public IActionResult Crear(Reserva reserva)
+    public IActionResult Crear(NuevaReservaVm vm)
     {
-        // Si el formulario no trae el usuario, se toma el de la sesión.
-        if (string.IsNullOrEmpty(reserva.UsuarioCorreo))
-            reserva.UsuarioCorreo = User.Identity!.Name!;
+        var reserva = new Reserva
+        {
+            SalaId = vm.SalaId,
+            UsuarioCorreo = User.Identity!.Name!,
+            Inicio = vm.Inicio.GetValueOrDefault(),
+            Fin = vm.Fin.GetValueOrDefault(),
+            Motivo = vm.Motivo
+        };
 
         // ¿La sala ya está ocupada a la hora de inicio?
         var ocupada = _repoReservas.ObtenerTodas().Any(r =>
@@ -45,7 +50,7 @@ public class ReservasController : Controller
         {
             ModelState.AddModelError(string.Empty, "La sala ya está reservada en ese horario.");
             ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
-            return View(reserva);
+            return View(vm);
         }
 
         _repoReservas.Agregar(reserva);
