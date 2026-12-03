@@ -19,3 +19,15 @@ Ahora la cookie es HttpOnly.
 
 Se encontró que la página de errores con detalles técnicos (stack trace) se mostraba siempre, también en producción.
 Ahora solo se muestra en Development; en los demás entornos se muestra la página de error genérica.
+
+Se encontró que el repositorio de reservas estaba registrado como Transient, así que cada vez se creaba una lista vacía nueva y las reservas se perdían.
+Ahora está registrado como Singleton, igual que los otros repositorios.
+
+Se encontró que el controlador de reservas usaba los repositorios directamente y tenía la lógica de crear reservas, saltándose la capa Flujo.
+Ahora el controlador solo usa el servicio, y la creación de reservas está en ServicioReservas.Crear (con NuevaReservaDto).
+
+Se encontró que la revisión de choques de horario solo miraba si la hora de inicio caía dentro de otra reserva, y no detectaba una reserva que empieza antes y termina dentro o después de otra.
+Ahora dos reservas chocan si una empieza antes de que la otra termine y termina después de que la otra empiece.
+
+Se encontró que al crear una reserva no se validaba nada: se podía poner un fin antes del inicio, reservar en el pasado, reservar una sala inactiva o inexistente, y no se revisaban los datos del formulario.
+Ahora se revisa el formulario (ModelState) y el servicio valida que el fin sea después del inicio, que no sea en el pasado y que la sala exista y esté activa.

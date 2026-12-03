@@ -6,14 +6,49 @@ public class ServicioReservas : IServicioReservas
 {
     private readonly IRepositorioReservas _reservas;
     private readonly IRepositorioSalas _salas;
+    private readonly TimeProvider _reloj;
 
-    public ServicioReservas(IRepositorioReservas reservas, IRepositorioSalas salas)
+    public ServicioReservas(IRepositorioReservas reservas, IRepositorioSalas salas, TimeProvider reloj)
     {
         _reservas = reservas;
         _salas = salas;
+        _reloj = reloj;
     }
 
     public IReadOnlyList<Sala> ListarSalas() => _salas.ObtenerTodas();
+
+    public Reserva Crear(NuevaReservaDto datos, string correoUsuario)
+    {
+        var sala = _salas.ObtenerPorId(datos.SalaId)
+            ?? throw new ReglaNegocioException("La sala seleccionada no existe.");
+        if (!sala.Activa)
+            throw new ReglaNegocioException("La sala no está disponible para reservas.");
+
+        if (datos.Fin <= datos.Inicio)
+            throw new ReglaNegocioException("La hora de fin debe ser posterior a la hora de inicio.");
+
+        if (datos.Inicio < _reloj.GetLocalNow().DateTime)
+            throw new ReglaNegocioException("No se puede reservar en el pasado.");
+
+        var ocupada = _reservas.ObtenerTodas().Any(r =>
+            r.SalaId == datos.SalaId
+            && r.Estado == EstadoReserva.Confirmada
+            && datos.Inicio < r.Fin
+            && datos.Fin > r.Inicio);
+        if (ocupada)
+            throw new ReglaNegocioException("La sala ya está reservada en ese horario.");
+
+        var reserva = new Reserva
+        {
+            SalaId = datos.SalaId,
+            UsuarioCorreo = correoUsuario,
+            Inicio = datos.Inicio,
+            Fin = datos.Fin,
+            Motivo = datos.Motivo.Trim()
+        };
+        _reservas.Agregar(reserva);
+        return reserva;
+    }
 
     public Reserva Obtener(int id, string correoUsuario, bool esAdmin)
     {
