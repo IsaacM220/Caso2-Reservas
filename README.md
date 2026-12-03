@@ -1,4 +1,4 @@
-# Reservas de salas (Caso 2, SC-701)
+0# Reservas de salas (Caso 2, SC-701)
 
 Aplicación MVC en .NET 10 con 4 proyectos: Abstracciones, Datos, Flujo y Web.
 Los datos viven en memoria, no hay base de datos. Al detener la aplicación se reinician.
